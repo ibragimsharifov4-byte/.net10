@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Application.Responses;
 using Application.DTOs.BookDtos;
 using Domain.Models;
+using Domain.Filters;
 using Domain.Interfaces;
 
 namespace Application.Services;
@@ -49,9 +50,13 @@ public class BookService(IBooknestRepository bookRepository) : IBookService
         return new ApiResponse<BookByIdDto?>(HttpStatusCode.OK, "Found!", bookDto);
     }
 
-    public async Task<ApiResponse<List<BookDto>>> GetBooks()
+    public async Task<PageResponse<List<BookDto>>> GetBooks(BookFilter filter)
     {
-        var res = await _repository.GetBooknests();
+        filter.PageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+        filter.PageSize = filter.PageSize < 1 ? 10 : filter.PageSize;
+        filter.PageSize = filter.PageSize > 100 ? 100 : filter.PageSize;
+
+        var (res, totalRecords) = await _repository.GetBooknests(filter);
         var booksDto = new List<BookDto>();
         foreach (var book in res)
         {
@@ -64,7 +69,16 @@ public class BookService(IBooknestRepository bookRepository) : IBookService
             };
             booksDto.Add(bookDto);
         }
-        return new ApiResponse<List<BookDto>>(HttpStatusCode.OK, "List of Bookne!", booksDto);
+        return new PageResponse<List<BookDto>>
+        {
+            StatusCode = HttpStatusCode.OK,
+            Message = "List of Books!",
+            Data = booksDto,
+            PageNumber = filter.PageNumber,
+            PageSize = filter.PageSize,
+            TotalRecords = totalRecords,
+            TotalPages = (int)Math.Ceiling((double)totalRecords / filter.PageSize)
+        };
     }
 
     public async Task<ApiResponse<bool>> UpdateBook(int id, UpdateBookDto bookDto)

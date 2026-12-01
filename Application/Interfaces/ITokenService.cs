@@ -1,0 +1,9 @@
+using Application.Responses;
+using Domain.Models;
+
+namespace Application.Interfaces;
+
+public interface ITokenService
+{
+    string CreateToken(User user);
+}

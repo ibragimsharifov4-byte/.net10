@@ -2,6 +2,7 @@ using System.Net;
 using Application.Interfaces;
 using Application.Responses;
 using Application.DTOs.GenreDtos;
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 
@@ -45,9 +46,13 @@ public class GenreService(IGenreRepository genreRepository) : IGenreService
         return new ApiResponse<GenreByIdDto?>(HttpStatusCode.OK, "Found!", genreDto);
     }
 
-    public async Task<ApiResponse<List<GenreDto>>> GetGenres()
+    public async Task<PageResponse<List<GenreDto>>> GetGenres(GenreFilter filter)
     {
-        var res = await _repository.GetGenres();
+        filter.PageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+        filter.PageSize = filter.PageSize < 1 ? 10 : filter.PageSize;
+        filter.PageSize = filter.PageSize > 100 ? 100 : filter.PageSize;
+
+        var (res, totalRecords) = await _repository.GetGenres(filter);
         var genresDto = new List<GenreDto>();
         foreach (var genre in res)
         {
@@ -58,7 +63,16 @@ public class GenreService(IGenreRepository genreRepository) : IGenreService
             };
             genresDto.Add(genreDto);
         }
-        return new ApiResponse<List<GenreDto>>(HttpStatusCode.OK, "Found!", genresDto);
+        return new PageResponse<List<GenreDto>>
+        {
+            StatusCode = HttpStatusCode.OK,
+            Message = "List of Genres!",
+            Data = genresDto,
+            PageNumber = filter.PageNumber,
+            PageSize = filter.PageSize,
+            TotalRecords = totalRecords,
+            TotalPages = (int)Math.Ceiling((double)totalRecords / filter.PageSize)
+        };
     }
 
     public async Task<ApiResponse<bool>> UpdateGenre(int id, UpdateGenreDto genreDto)

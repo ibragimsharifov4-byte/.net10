@@ -2,6 +2,7 @@ using System.Net;
 using Application.Interfaces;
 using Application.Responses;
 using Application.DTOs.AuthorDtos;
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 
@@ -49,9 +50,13 @@ public class AuthorService(IAuthorRepository authorRepository) : IAuthorService
         return new ApiResponse<AuthorByIdDto?>(HttpStatusCode.OK, "Found!", authorDto);
     }
 
-    public async Task<ApiResponse<List<AuthorDto>>> GetAuthors()
+    public async Task<PageResponse<List<AuthorDto>>> GetAuthors(AuthorFilter filter)
     {
-        var res = await _repo.GetAuthors();
+        filter.PageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+        filter.PageSize = filter.PageSize < 1 ? 10 : filter.PageSize;
+        filter.PageSize = filter.PageSize > 100 ? 100 : filter.PageSize;
+
+        var (res, totalRecords) = await _repo.GetAuthors(filter);
         var authorsDto = new List<AuthorDto>();
         foreach (var author in res)
         {
@@ -64,7 +69,16 @@ public class AuthorService(IAuthorRepository authorRepository) : IAuthorService
             };
             authorsDto.Add(authorDto);
         }
-        return new ApiResponse<List<AuthorDto>>(HttpStatusCode.OK, "List of Authors!", authorsDto);
+        return new PageResponse<List<AuthorDto>>
+        {
+            StatusCode = HttpStatusCode.OK,
+            Message = "List of Authors!",
+            Data = authorsDto,
+            PageNumber = filter.PageNumber,
+            PageSize = filter.PageSize,
+            TotalRecords = totalRecords,
+            TotalPages = (int)Math.Ceiling((double)totalRecords / filter.PageSize)
+        };
     }
 
     public async Task<ApiResponse<bool>> UpdateAuthor(int id, UpdateAuthorDto authorDto)

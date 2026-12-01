@@ -1,7 +1,9 @@
 using Application.Responses;
+using Domain.Filters;
 using Application.Interfaces;
 using Application.DTOs.AuthorDtos;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace WebApi.Controllers;
 
@@ -10,13 +12,13 @@ namespace WebApi.Controllers;
 public class AuthorController(IAuthorService authorService) : ControllerBase
 {
     private readonly IAuthorService _service = authorService;
-
+    [Authorize]
     [HttpGet]
-    public async Task<ApiResponse<List<AuthorDto>>> GetAuthors()
+    public async Task<PageResponse<List<AuthorDto>>> GetAuthors([FromQuery] AuthorFilter filter)
     {
-        return await _service.GetAuthors();
+        return await _service.GetAuthors(filter);
     }
-
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<ApiResponse<AuthorByIdDto?>> GetAuthor(int id)
     {
@@ -28,13 +30,13 @@ public class AuthorController(IAuthorService authorService) : ControllerBase
     {
         return await _service.AddAuthor(authorDto);
     }
-
+    [Authorize]
     [HttpPut("{id:int}")]
     public async Task<ApiResponse<bool>> UpdateAuthor(int id, UpdateAuthorDto authorDto)
     {
         return await _service.UpdateAuthor(id, authorDto);
     }
-
+    [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<ApiResponse<bool>> DeleteAuthor(int id)
     {
